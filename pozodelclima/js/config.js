@@ -12,14 +12,33 @@ export const CONFIG = {
     lon: -58.38,
   },
 
-  // Se completa en el Paso 4. Si queda vacío, la obra funciona solo con el seed.
+  // Paso 4. Si `url` o `anonKey` quedan vacías, la obra funciona solo con el
+  // seed (modo de respaldo, sin errores visibles).
+  // La anon key es pública: nunca pegar acá la service_role.
+  // Antes de usarlo, ejecutar supabase/schema.sql y supabase/storage.sql.
   supabase: {
-    url: '',
-    anonKey: '',
+    url: 'https://ajgwlejmyrlfsgniwzhe.supabase.co',
+    anonKey: 'sb_publishable_d-V6p3EXKOq-orlYqimvtQ_UpPexaTg',
+    bucket: 'pozo',
+    signedUrlSeconds: 3600,
+    approvedLimit: 60,
+    timeoutMs: 5000,
   },
 
-  seed: {
-    imageCount: 8,
+  // Paso 5. Límites de donación y cuota local.
+  donation: {
+    dailyQuota: 3,
+    windowMs: 24 * 60 * 60 * 1000,
+    imageMaxBytes: 8 * 1024 * 1024,
+    audioMaxBytes: 12 * 1024 * 1024,
+    audioMaxSeconds: 90,
+    videoMaxBytes: 20 * 1024 * 1024,
+    videoMaxSeconds: 30,
+    imageMaxSide: 1600,
+    imageQuality: 0.82,
+    analysisTimeoutMs: 25000,
+    uploadTimeoutMs: 30000,
+    databaseTimeoutMs: 8000,
   },
 
   weather: {
@@ -36,7 +55,8 @@ export const CONFIG = {
     maxCount: 18,
     hardCap: 24,
     mobileFactor: 0.6,
-    affinityRatio: 0.8,
+    affinityRatio: 0.9,
+    maxVideos: 2,
   },
 
   // Se usa en el Paso 5 para el formulario de contacto.

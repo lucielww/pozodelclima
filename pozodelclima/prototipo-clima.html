@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070706">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Prototipo experimental de efectos visuales por clima para POZO DEL CLIMA.">
+  <title>POZO DEL CLIMA · prototipo de climas</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070706'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%238a9a5b' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/prototipo.css">
+</head>
+<body class="proto">
+  <header class="proto-top">
+    <div class="proto-brand">
+      <p class="proto-kicker">pozo del clima · laboratorio</p>
+      <h1 class="proto-title">seis climas, seis materias</h1>
+    </div>
+
+    <div class="proto-tools">
+      <label class="proto-file">
+        imágenes
+        <input id="proto-files" type="file" accept="image/*" multiple>
+      </label>
+      <button id="proto-samples" class="proto-button" type="button">muestras</button>
+
+      <label class="proto-field">
+        semilla
+        <input id="proto-seed" type="text" value="pozo-01" spellcheck="false" autocomplete="off">
+      </label>
+      <button id="proto-reshuffle" class="proto-button" type="button">nueva</button>
+
+      <label class="proto-check">
+        <input id="proto-shared" type="checkbox" checked>
+        misma composición
+      </label>
+      <label class="proto-check">
+        <input id="proto-modulate" type="checkbox" checked>
+        modular por clima
+      </label>
+      <label class="proto-check">
+        <input id="proto-labels" type="checkbox">
+        etiquetas
+      </label>
+    </div>
+  </header>
+
+  <main class="proto-main">
+    <p class="proto-hint">
+      La misma materia y la misma semilla permiten comparar solo la transformación.
+      Cada clima tiene su propio rango: ajustá temperatura, humedad e intensidad de cada efecto.
+      Los cambios de esta página no afectan la obra publicada.
+    </p>
+    <section id="proto-grid" class="proto-grid" aria-label="comparación de los seis climas"></section>
+  </main>
+
+  <aside id="proto-drawer" class="proto-drawer" data-open="0" aria-label="parámetros del clima seleccionado">
+    <div class="proto-drawer__head">
+      <div>
+        <p class="proto-drawer__kicker">clima seleccionado</p>
+        <h2 id="proto-drawer-title" class="proto-drawer__title"></h2>
+      </div>
+      <button id="proto-drawer-close" class="proto-button proto-button--icon" type="button" aria-label="cerrar panel">×</button>
+    </div>
+    <p id="proto-drawer-sensation" class="proto-drawer__sensation"></p>
+    <div id="proto-drawer-controls" class="proto-drawer__controls"></div>
+    <pre id="proto-export-out" class="proto-export" hidden></pre>
+  </aside>
+
+  <p id="proto-status" class="proto-status" role="status" aria-live="polite"></p>
+
+  <noscript>
+    <p class="noscript">Este prototipo necesita JavaScript.</p>
+  </noscript>
+
+  <script type="module" src="js/prototipo/main.js"></script>
+</body>
+</html>

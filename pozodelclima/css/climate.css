@@ -1,0 +1,175 @@
+/* Identidad climática de la obra publicada.
+   El clima no se nombra en la interfaz: se lee en la materia del campo.
+   Cada pieza recibe un filtro base y, a veces, una o dos capas. */
+
+body {
+  --clima-accent: #8a9a5b;
+}
+
+/* Reserva el ancho de la barra solo en la obra: al abrir la lente, la
+   donación o la ubicación el campo no salta de ancho. */
+html:has(#stage) {
+  scrollbar-gutter: stable;
+}
+
+body[data-clima="hot-humid"] { --clima-accent: #ff9a6a; }
+body[data-clima="hot-dry"] { --clima-accent: #ffb347; }
+body[data-clima="cold-dry"] { --clima-accent: #9bc7ff; }
+body[data-clima="cold-humid"] { --clima-accent: #8fd8d0; }
+body[data-clima="temperate"] { --clima-accent: #c9b98d; }
+body[data-clima="tropical"] { --clima-accent: #b6f36b; }
+
+/* Capas de materia. Se montan dentro del marco, después de la imagen, y
+   quedan por debajo del tinte (z1) y de la trama (z2) de la pieza. */
+.piece__clima {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  background-image: var(--clima-src);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  opacity: var(--clima-opacity, 0);
+  transform:
+    translate(var(--clima-tx, 0%), var(--clima-ty, 0%))
+    scale(calc(var(--clima-scale, 1) * var(--clima-zoom, 1)))
+    rotate(calc(var(--clima-rot, 0deg) + var(--clima-irot, 0deg)));
+  transform-origin: 50% 50%;
+}
+
+/* Los parches muestran una región ampliada: las capas siguen el mismo
+   recorte para no desalinearse con la imagen. */
+.piece--patch .piece__clima {
+  background-position: var(--focus-x, 50%) var(--focus-y, 50%);
+  --clima-zoom: var(--zoom, 1);
+  --clima-irot: var(--irot, 0deg);
+}
+
+.piece__clima--bloom {
+  filter: blur(var(--clima-blur, 0px)) saturate(1.45) brightness(1.5);
+  mix-blend-mode: screen;
+}
+
+.piece__clima--double {
+  --clima-tx: var(--clima-dx, 0%);
+  --clima-ty: var(--clima-dy, 0%);
+  --clima-scale: var(--clima-ds, 1);
+  --clima-rot: var(--clima-dr, 0deg);
+  filter: saturate(1.22) hue-rotate(var(--clima-dh, 0deg));
+  mix-blend-mode: screen;
+}
+
+/* Exposición múltiple de base: copias translúcidas de la misma materia,
+   corridas y giradas. Se suman con `screen` para aclarar sin tapar la toma
+   original. La segunda copia, cuando existe, es más tenue y más lejana. */
+.piece__clima--echo {
+  --clima-tx: var(--clima-dx, 0%);
+  --clima-ty: var(--clima-dy, 0%);
+  --clima-scale: var(--clima-ds, 1);
+  --clima-rot: var(--clima-dr, 0deg);
+  filter:
+    blur(var(--clima-blur, 0px))
+    saturate(1.18)
+    hue-rotate(var(--clima-dh, 0deg));
+  mix-blend-mode: screen;
+}
+
+.piece__clima--chroma-r {
+  --clima-tx: var(--clima-shift, 0px);
+  filter: url(#clima-channel-r);
+  mix-blend-mode: screen;
+}
+
+.piece__clima--chroma-gb {
+  --clima-tx: var(--clima-shift, 0px);
+  filter: url(#clima-channel-gb);
+  mix-blend-mode: screen;
+}
+
+.piece__clima--translucent {
+  --clima-scale: 1.02;
+  filter: blur(var(--clima-blur, 0px)) saturate(1.15);
+  mix-blend-mode: screen;
+}
+
+.piece__clima--motion {
+  filter: var(--clima-filter, saturate(1));
+  mix-blend-mode: screen;
+}
+
+.piece__clima--frost {
+  background-image: var(--clima-frost);
+  background-size: 210px 210px;
+  background-color: rgba(205, 232, 244, 0.04);
+  mix-blend-mode: screen;
+  -webkit-backdrop-filter: blur(var(--clima-frost-blur, 0px)) saturate(0.78);
+  backdrop-filter: blur(var(--clima-frost-blur, 0px)) saturate(0.78);
+}
+
+.piece__clima--glow {
+  background: radial-gradient(
+    circle at var(--clima-gx, 50%) var(--clima-gy, 50%),
+    rgba(255, 249, 228, 0.95) 0%,
+    rgba(255, 226, 164, 0.38) 18%,
+    transparent var(--clima-gsize, 40%)
+  );
+  mix-blend-mode: screen;
+}
+
+.piece__clima--cracks {
+  background-image: var(--clima-cracks);
+  background-size: var(--clima-crack-size, 240px) var(--clima-crack-size, 240px);
+  mix-blend-mode: multiply;
+}
+
+.piece__clima--cast {
+  background: linear-gradient(135deg, #8dbce8, #18344f);
+  mix-blend-mode: color;
+}
+
+/* Velo atmosférico sobre el campo. Vive fuera del stage para no repetirse en
+   cada pieza; su opacidad la decide el clima. */
+.stage-clima-haze {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: var(--clima-haze-opacity, 0);
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(ellipse at 50% 28%, rgba(255, 255, 255, 0.12), transparent 68%);
+  background:
+    radial-gradient(
+      ellipse at 50% 28%,
+      color-mix(in srgb, var(--clima-accent) 30%, transparent),
+      transparent 68%
+    ),
+    linear-gradient(
+      180deg,
+      transparent 42%,
+      color-mix(in srgb, var(--clima-accent) 12%, transparent)
+    );
+  transition: opacity 1.2s var(--ease);
+}
+
+/* El grano de archivo responde al clima: la sequedad lo sube, la humedad lo
+   baja. La base de la obra sigue siendo la misma capa de ruido. */
+.stage-noise {
+  opacity: var(--clima-grain-opacity, 0.13);
+}
+
+/* Mientras hay una capa abierta (lente, donación, ubicación) el fondo no
+   scrollea: el diálogo queda quieto sobre el campo. */
+body:has(.lens:not([hidden])),
+body:has(.donate:not([hidden])),
+body:has(.location:not([hidden])),
+body.donate-open {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-clima-haze {
+    transition: none;
+  }
+}

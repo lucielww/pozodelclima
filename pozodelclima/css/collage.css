@@ -1,33 +1,39 @@
 /* Campo de fragmentos: materia dispersa, sin grilla. */
 
 .stage {
-  position: fixed;
-  inset: 0;
+  position: relative;
   z-index: 1;
+  width: 100%;
+  height: 126vh;
   overflow: hidden;
   isolation: isolate;
   background:
-    radial-gradient(ellipse at 18% 12%, rgba(198, 255, 74, 0.035), transparent 42%),
+    radial-gradient(ellipse at 18% 12%, rgba(138, 154, 91, 0.035), transparent 42%),
     radial-gradient(ellipse at 84% 84%, rgba(255, 92, 53, 0.03), transparent 45%),
     radial-gradient(ellipse at 50% 50%, #0c0d0a 0%, #060605 58%, #010101 100%);
+}
+
+/* Sedimento cromático: ocupa el fondo del campo con los tonos de las piezas
+   elegidas. Las juntas del patchwork ya no caen sobre negro puro. */
+.stage__bed {
+  position: absolute;
+  inset: -6%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.86;
+  background-color: #0a0b08;
+  filter: saturate(0.92);
 }
 
 .stage::before {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: 1;
   pointer-events: none;
-  opacity: 0.5;
+  opacity: 0.55;
   background:
-    repeating-linear-gradient(
-      to bottom,
-      transparent 0,
-      transparent 5px,
-      rgba(0, 0, 0, 0.26) 5px,
-      rgba(0, 0, 0, 0.26) 6px
-    ),
-    radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, 0.55) 100%);
+    radial-gradient(ellipse at center, transparent 38%, rgba(0, 0, 0, 0.62) 100%);
 }
 
 .stage__empty {
@@ -54,6 +60,15 @@
   cursor: zoom-in;
   animation: piece-drift var(--duration) ease-in-out var(--delay) infinite alternate;
   will-change: translate;
+  --ferment: saturate(1);
+}
+
+/* Patchwork: las piezas no flotan por separado. La deriva apagaría las
+   costuras; el movimiento queda solo en el video. */
+.piece--patch {
+  animation: none;
+  will-change: auto;
+  pointer-events: none;
 }
 
 .piece:focus-visible {
@@ -63,6 +78,15 @@
 .piece:focus-visible .piece__frame {
   outline: 2px solid var(--acid);
   outline-offset: 5px;
+}
+
+.piece--patch:focus-visible .piece__frame {
+  outline: none;
+}
+
+.piece--patch:focus-visible .piece__hit {
+  outline: 2px solid var(--acid);
+  outline-offset: 3px;
 }
 
 .piece__frame {
@@ -75,6 +99,84 @@
   box-shadow:
     0 0 0 1px hsla(var(--piece-hue), 40%, 60%, 0.14),
     0 10px 60px hsla(var(--piece-hue), 55%, 35%, 0.18);
+}
+
+/* Recorte fusionado: cada lado se desvanece con un ancho distinto. La
+   intersección de los cuatro degradés deja un centro limpio y esquinas
+   muy suaves. El parche se superpone con los vecinos. */
+.piece__frame--patch {
+  clip-path: none;
+  background: transparent;
+  box-shadow: none;
+  --feather-mask:
+    radial-gradient(
+      ellipse var(--mask-rx, 100%) var(--mask-ry, 100%)
+        at var(--mask-cx, 50%) var(--mask-cy, 50%),
+      #000 0%,
+      #000 var(--mask-t, 66%),
+      transparent 100%
+    ),
+    linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.4) calc(var(--fl) * 0.22),
+      rgba(0, 0, 0, 0.82) calc(var(--fl) * 0.62),
+      #000 var(--fl)
+    ),
+    linear-gradient(
+      to left,
+      transparent 0%,
+      rgba(0, 0, 0, 0.4) calc(var(--fr) * 0.22),
+      rgba(0, 0, 0, 0.82) calc(var(--fr) * 0.62),
+      #000 var(--fr)
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgba(0, 0, 0, 0.4) calc(var(--ft) * 0.22),
+      rgba(0, 0, 0, 0.82) calc(var(--ft) * 0.62),
+      #000 var(--ft)
+    ),
+    linear-gradient(
+      to top,
+      transparent 0%,
+      rgba(0, 0, 0, 0.4) calc(var(--fb) * 0.22),
+      rgba(0, 0, 0, 0.82) calc(var(--fb) * 0.62),
+      #000 var(--fb)
+    );
+  -webkit-mask-image: var(--feather-mask);
+  -webkit-mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-composite: source-in;
+  mask-image: var(--feather-mask);
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  mask-composite: intersect;
+}
+
+/* La forma leída de la imagen entra como una capa más: se intersecta con los
+   desvanecidos, así el borde sigue siendo suave pero deja de ser un óvalo. */
+.piece__frame--organic {
+  -webkit-mask-image: var(--mask-organic), var(--feather-mask);
+  mask-image: var(--mask-organic), var(--feather-mask);
+}
+
+/* La caja del parche no es el área visible. Este centro transparente recibe
+   el toque; el borde difuso deja pasar el clic al parche vecino. */
+.piece__hit {
+  position: absolute;
+  inset:
+    calc(var(--ft) * 0.6)
+    calc(var(--fr) * 0.6)
+    calc(var(--fb) * 0.6)
+    calc(var(--fl) * 0.6);
+  z-index: 4;
+  pointer-events: auto;
+  cursor: zoom-in;
+}
+
+.stage.is-revealing .piece__frame {
+  animation: piece-reveal 1.15s var(--ease) var(--reveal-delay, 0s) both;
 }
 
 .piece__frame::before {
@@ -96,28 +198,14 @@
   opacity: 0.42;
   mix-blend-mode: overlay;
   background:
-    repeating-linear-gradient(
-      to bottom,
-      rgba(255, 255, 255, 0.06) 0,
-      rgba(255, 255, 255, 0.06) 1px,
-      transparent 1px,
-      transparent 3px
-    ),
-    repeating-linear-gradient(
-      to right,
-      transparent 0,
-      transparent calc(var(--pixel) - 1px),
-      rgba(0, 0, 0, var(--pixel-alpha)) calc(var(--pixel) - 1px),
-      rgba(0, 0, 0, var(--pixel-alpha)) var(--pixel)
-    ),
-    repeating-linear-gradient(
-      to bottom,
-      transparent 0,
-      transparent calc(var(--pixel) - 1px),
-      rgba(0, 0, 0, var(--pixel-alpha)) calc(var(--pixel) - 1px),
-      rgba(0, 0, 0, var(--pixel-alpha)) var(--pixel)
-    ),
+    radial-gradient(ellipse at 50% 42%, transparent 52%, rgba(0, 0, 0, 0.3) 100%),
     linear-gradient(135deg, rgba(255, 255, 255, 0.12), transparent 42%, rgba(0, 0, 0, 0.24));
+}
+
+/* El patchwork ya tiene el grano y las líneas del campo: la textura por
+   pieza se baja para no tapar la imagen. */
+.piece--patch .piece__frame::after {
+  opacity: 0.24;
 }
 
 .piece__image {
@@ -125,12 +213,124 @@
   height: 100%;
   object-fit: cover;
   filter:
-    saturate(var(--sat))
-    contrast(var(--con))
-    brightness(var(--bright))
-    blur(var(--blur));
+    var(--clima-filter, saturate(1))
+    var(--ferment)
+    saturate(calc(var(--sat) * var(--clima-sat, 1)))
+    contrast(calc(var(--con) * var(--clima-con, 1)))
+    brightness(calc(var(--bright) * var(--clima-bright, 1)))
+    hue-rotate(var(--hue-shift, 0deg))
+    hue-rotate(var(--clima-hue, 0deg))
+    blur(calc(var(--blur) + var(--clima-blur, 0px)));
   user-select: none;
   -webkit-user-drag: none;
+}
+
+/* El parche muestra una región chica de la imagen: escala, giro interno y
+   punto de recorte propios. El marco se encarga del borde difuso. */
+.piece--patch .piece__image,
+.piece--patch .piece__video {
+  position: absolute;
+  inset: 0;
+  object-position: var(--focus-x, 50%) var(--focus-y, 50%);
+  transform: scale(var(--zoom, 1)) rotate(var(--irot, 0deg));
+  transform-origin: 50% 50%;
+}
+
+/* Video mudo y en loop. No tiene controles en el campo: el toque abre la lente.
+   La opacidad se enciende cuando el navegador ya tiene un cuadro disponible. */
+.piece__video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  background: #0a0a08;
+  opacity: 0;
+  filter:
+    var(--clima-filter, saturate(1))
+    var(--ferment)
+    saturate(calc(var(--sat) * var(--clima-sat, 1)))
+    contrast(calc(var(--con) * var(--clima-con, 1)))
+    brightness(calc(var(--bright) * var(--clima-bright, 1)))
+    hue-rotate(var(--hue-shift, 0deg))
+    hue-rotate(var(--clima-hue, 0deg))
+    blur(calc(var(--blur) + var(--clima-blur, 0px)));
+  transition: opacity 0.7s var(--ease);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.piece__video.is-ready {
+  opacity: 1;
+}
+
+/* Fragmentos sonoros: no hay imagen, solo una envolvente estable.
+   Flotan sobre el patchwork con un borde radial, sin caja visible. */
+.piece--audio {
+  cursor: pointer;
+}
+
+.piece--audio .piece__frame {
+  clip-path: none;
+  background:
+    radial-gradient(
+      ellipse at 50% 50%,
+      hsla(var(--piece-hue), 62%, 42%, 0.24),
+      transparent 72%
+    );
+  box-shadow: none;
+  -webkit-mask-image: radial-gradient(
+    ellipse 64% 64% at 50% 50%,
+    #000 0%,
+    #000 46%,
+    rgba(0, 0, 0, 0.55) 66%,
+    transparent 88%
+  );
+  mask-image: radial-gradient(
+    ellipse 64% 64% at 50% 50%,
+    #000 0%,
+    #000 46%,
+    rgba(0, 0, 0, 0.55) 66%,
+    transparent 88%
+  );
+}
+
+.piece__wave {
+  width: 100%;
+  height: 100%;
+  padding: 14% 10%;
+  box-sizing: border-box;
+}
+
+.piece__wave-path {
+  fill: hsla(var(--piece-hue), 68%, 55%, 0.16);
+  stroke: hsla(var(--piece-hue), 78%, 62%, 0.82);
+  stroke-width: 0.7;
+  vector-effect: non-scaling-stroke;
+}
+
+@keyframes piece-reveal {
+  from {
+    opacity: 0;
+    transform: scale(1.035);
+    filter: blur(12px) saturate(0.25);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0) saturate(1);
+  }
+}
+
+/* Grano de archivo: turbulencia SVG sobre una capa fija, fuera del campo. */
+.stage-noise {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.13;
+  mix-blend-mode: overlay;
+  filter: url(#pozo-grain);
 }
 
 @keyframes piece-drift {
@@ -144,12 +344,27 @@
 
 /* El debug no debe tapar la materia. */
 .stage[data-debug="1"] {
-  outline: 1px dashed rgba(198, 255, 74, 0.18);
+  outline: 1px dashed rgba(138, 154, 91, 0.18);
   outline-offset: -8px;
 }
 
 @media (max-width: 720px) {
   .piece {
     opacity: calc(var(--opacity) * 0.94);
+  }
+
+  .stage-noise {
+    display: none;
+  }
+}
+
+/* Movimiento reducido: la materia queda quieta.
+   La fermentación estática (color, recorte, grano) se conserva. */
+@media (prefers-reduced-motion: reduce) {
+  .piece,
+  .stage.is-revealing .piece__frame,
+  .piece__video {
+    animation: none;
+    transition: none;
   }
 }

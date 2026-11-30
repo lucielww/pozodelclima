@@ -73,7 +73,21 @@ const PRESETS = {
   },
 };
 
-export const MOCK_STATES = ['clear', 'cloud', 'rain', 'storm', 'fog', 'snow', 'night', 'heat'];
+export const MOCK_STATES = [
+  'clear',
+  'cloud',
+  'rain',
+  'storm',
+  'fog',
+  'snow',
+  'night',
+  'heat',
+  'cold',
+  'tropical',
+  'humid',
+  'chill',
+  'temperate',
+];
 
 const MOCK_WEATHER = {
   clear: { code: 0, temperature: 24, humidity: 35, cloud: 4, precipitation: 0, wind: 6, gusts: 12, isDay: true },
@@ -84,6 +98,12 @@ const MOCK_WEATHER = {
   snow: { code: 71, temperature: -2, humidity: 80, cloud: 100, precipitation: 2, wind: 10, gusts: 18, isDay: true },
   night: { code: 0, temperature: 12, humidity: 60, cloud: 20, precipitation: 0, wind: 4, gusts: 8, isDay: false },
   heat: { code: 0, temperature: 38, humidity: 30, cloud: 0, precipitation: 0, wind: 8, gusts: 15, isDay: true },
+  cold: { code: 0, temperature: -4, humidity: 22, cloud: 8, precipitation: 0, wind: 9, gusts: 17, isDay: true },
+  tropical: { code: 2, temperature: 33, humidity: 92, cloud: 42, precipitation: 0, wind: 7, gusts: 13, isDay: true },
+  // Los tres estados que faltaban para probar las seis identidades.
+  humid: { code: 2, temperature: 30, humidity: 82, cloud: 38, precipitation: 0, wind: 6, gusts: 12, isDay: true },
+  chill: { code: 3, temperature: 4, humidity: 88, cloud: 96, precipitation: 0, wind: 5, gusts: 9, isDay: true },
+  temperate: { code: 2, temperature: 18, humidity: 55, cloud: 45, precipitation: 0, wind: 8, gusts: 14, isDay: true },
 };
 
 export function clamp(value, min, max) {

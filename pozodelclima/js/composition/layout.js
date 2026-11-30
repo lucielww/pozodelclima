@@ -1,68 +1,213 @@
-// Dispersión del campo.
-// Hue -> ángulo; brillo -> radio; energía/profundidad -> escala y z-index.
-// El clima ajusta expansión y turbulencia. No hay motor de físicas: solo una
-// relajación suave para que ninguna pieza quede completamente tapada.
+// Patchwork asimétrico del campo.
+// El plano se parte en celdas irregulares; cada celda se agranda, se rota y
+// se superpone con sus vecinas. No hay grilla ni filas.
+// El clima solo ajusta turbulencia, densidad y escala: nunca se muestra.
 
 import { makeRng, range } from '../seed/prng.js';
-
-const TAU = Math.PI * 2;
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
-function overlapArea(a, b) {
-  const left = Math.max(a.left, b.left);
-  const top = Math.max(a.top, b.top);
-  const right = Math.min(a.left + a.width, b.left + b.width);
-  const bottom = Math.min(a.top + a.height, b.top + b.height);
-
-  if (right <= left || bottom <= top) return 0;
-  return (right - left) * (bottom - top);
+function shuffle(list, rng) {
+  for (let i = list.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
 }
 
-function relax(boxes, width, height) {
-  for (let iteration = 0; iteration < 5; iteration += 1) {
-    for (let i = 0; i < boxes.length; i += 1) {
-      for (let j = i + 1; j < boxes.length; j += 1) {
-        const a = boxes[i];
-        const b = boxes[j];
-        const overlap = overlapArea(a, b);
-        const smaller = Math.min(a.width * a.height, b.width * b.height);
+function hueDistance(a, b) {
+  const delta = Math.abs((((a - b) % 360) + 360) % 360);
+  return Math.min(delta, 360 - delta) / 180;
+}
 
-        if (overlap < smaller * 0.78) continue;
+function toneOf(piece) {
+  const features = piece?.features ?? {};
+  return {
+    hue: ((Number(features.mean?.h ?? 200) + 360) % 360),
+    brightness: clamp(Number(features.brightness ?? 0.45), 0, 1),
+    saturation: clamp(Number(features.saturation ?? 0.5), 0, 1),
+  };
+}
 
-        const aCenterX = a.left + a.width / 2;
-        const aCenterY = a.top + a.height / 2;
-        const bCenterX = b.left + b.width / 2;
-        const bCenterY = b.top + b.height / 2;
+function toneDistance(a, b) {
+  const dh = hueDistance(a.hue, b.hue);
+  const db = Math.abs(a.brightness - b.brightness);
+  const ds = Math.abs(a.saturation - b.saturation);
+  return dh * 0.62 + db * 0.55 + ds * 0.22;
+}
 
-        let dx = bCenterX - aCenterX;
-        let dy = bCenterY - aCenterY;
-        const length = Math.hypot(dx, dy);
+// Partición binaria del plano en píxeles: cada corte parte la celda más
+// grande por su lado más largo. Las proporciones nunca son exactas.
+function splitCells(count, width, height, rng, { mobile }) {
+  if (count <= 0) return [];
 
-        if (length < 1) {
-          dx = Math.cos(a.angle + Math.PI / 2);
-          dy = Math.sin(a.angle + Math.PI / 2);
-        } else {
-          dx /= length;
-          dy /= length;
-        }
+  const cells = [{ x: 0, y: 0, w: width, h: height }];
+  const pool = mobile ? 3 : 4;
+  const ratioMin = mobile ? 0.34 : 0.31;
+  const ratioMax = mobile ? 0.66 : 0.69;
 
-        const push = (10 + Math.min(a.width, b.width) * 0.08) * (1 - iteration / 7);
-        const mover = a.z <= b.z ? a : b;
-        const direction = mover === a ? -1 : 1;
+  while (cells.length < count) {
+    cells.sort((a, b) => b.w * b.h - a.w * a.h);
 
-        mover.left += dx * push * direction;
-        mover.top += dy * push * direction;
+    const index = Math.floor(rng() * Math.min(pool, cells.length));
+    const cell = cells.splice(index, 1)[0];
 
-        // La misma sangría del 5% que en la posición inicial.
-        const bleed = Math.min(width, height) * 0.05;
-        mover.left = clamp(mover.left, -bleed, width - mover.width + bleed);
-        mover.top = clamp(mover.top, -bleed, height - mover.height + bleed);
-      }
+    // 78/22 para favorecer el lado largo, con algo de azar.
+    const vertical = cell.w > cell.h * 1.08
+      ? rng() < 0.78
+      : cell.h > cell.w * 1.08
+        ? rng() < 0.22
+        : rng() < 0.5;
+
+    const ratio = range(rng, ratioMin, ratioMax);
+
+    if (vertical) {
+      const leftWidth = cell.w * ratio;
+      cells.push(
+        { x: cell.x, y: cell.y, w: leftWidth, h: cell.h },
+        { x: cell.x + leftWidth, y: cell.y, w: cell.w - leftWidth, h: cell.h },
+      );
+    } else {
+      const topHeight = cell.h * ratio;
+      cells.push(
+        { x: cell.x, y: cell.y, w: cell.w, h: topHeight },
+        { x: cell.x, y: cell.y + topHeight, w: cell.w, h: cell.h - topHeight },
+      );
     }
   }
+
+  return cells;
+}
+
+function touches(a, b) {
+  const epsilon = 1.5;
+  const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const overlapY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  const vertical = Math.abs(a.x + a.w - b.x) < epsilon
+    || Math.abs(b.x + b.w - a.x) < epsilon;
+  const horizontal = Math.abs(a.y + a.h - b.y) < epsilon
+    || Math.abs(b.y + b.h - a.y) < epsilon;
+
+  return (vertical && overlapY > epsilon) || (horizontal && overlapX > epsilon);
+}
+
+// Reparte las piezas evitando que dos vecinas compartan casi el mismo tono.
+// Se llena en orden aleatorio: cada celda elige, entre las libres, la que más
+// se diferencia de las vecinas ya resueltas.
+function assignCells(cells, visuals, rng) {
+  const tones = visuals.map((item) => toneOf(item.piece));
+  const order = shuffle(cells.map((_, index) => index), rng);
+  const used = new Set();
+  const assignment = new Array(cells.length).fill(-1);
+
+  for (const cellIndex of order) {
+    const neighbors = [];
+
+    for (let other = 0; other < cells.length; other += 1) {
+      if (other === cellIndex) continue;
+      if (assignment[other] < 0) continue;
+      if (touches(cells[cellIndex], cells[other])) {
+        neighbors.push(assignment[other]);
+      }
+    }
+
+    let best = -1;
+    let bestScore = -Infinity;
+
+    for (let visualIndex = 0; visualIndex < visuals.length; visualIndex += 1) {
+      if (used.has(visualIndex)) continue;
+
+      let score = rng() * 0.06;
+
+      if (neighbors.length > 0) {
+        let nearest = Infinity;
+        for (const neighbor of neighbors) {
+          nearest = Math.min(nearest, toneDistance(tones[visualIndex], tones[neighbor]));
+        }
+        score += nearest;
+      } else {
+        // La primera celda no tiene con qué compararse: entra una pieza media.
+        score += 0.55;
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        best = visualIndex;
+      }
+    }
+
+    if (best < 0) break;
+
+    assignment[cellIndex] = best;
+    used.add(best);
+  }
+
+  return assignment;
+}
+
+// El audio no es un parche más: es un acento que flota sobre el campo.
+// Se apoya en las celdas más chicas para no tapar un centro nítido grande.
+function placeAudio(audios, cells, context) {
+  const { width, height, mobile, minSide, profile, rng, placements } = context;
+
+  if (audios.length === 0) return;
+
+  const sorted = [...cells].sort((a, b) => a.w * a.h - b.w * b.h);
+  const pool = sorted.slice(0, Math.max(1, Math.ceil(sorted.length / 2)));
+  const anchor = Math.floor(rng() * pool.length);
+
+  audios.forEach((entry, index) => {
+    const item = entry.item;
+    const piece = item.piece;
+    const cell = cells.length > 0
+      ? pool[(anchor + index * Math.max(1, Math.floor(pool.length / 2))) % pool.length]
+      : { x: 0, y: 0, w: width, h: height };
+
+    const tone = toneOf(piece);
+    const size = cells.length > 0
+      ? clamp(
+        Math.min(cell.w, cell.h) * range(rng, 0.56, 0.72),
+        mobile ? 74 : 96,
+        mobile ? 138 : 186,
+      )
+      : minSide * 0.24;
+
+    const pieceRng = makeRng(`pozo-audio-${profile?.seedBase ?? 'pozo'}-${piece?.id ?? index}-${index}`);
+
+    const centerX = cell.x + cell.w / 2 + range(pieceRng, -0.08, 0.08) * cell.w;
+    const centerY = cell.y + cell.h / 2 + range(pieceRng, -0.08, 0.08) * cell.h;
+
+    placements.push({
+      piece,
+      group: item.group,
+      distance: item.distance,
+      x: Number(((centerX - size / 2) / width).toFixed(5)),
+      y: Number(((centerY - size / 2) / height).toFixed(5)),
+      w: Number((size / width).toFixed(5)),
+      h: Number((size / height).toFixed(5)),
+      rotation: Number(range(pieceRng, -4, 4).toFixed(2)),
+      z: 90 + index,
+      clipIndex: Math.floor(pieceRng() * 6),
+      blend: 'normal',
+      driftX: Number(range(pieceRng, -2.5, 2.5).toFixed(2)),
+      driftY: Number(range(pieceRng, -3.5, 3.5).toFixed(2)),
+      hue: Number(tone.hue.toFixed(1)),
+      brightness: Number(tone.brightness.toFixed(3)),
+      saturation: Number(tone.saturation.toFixed(3)),
+      depth: Number(clamp(0.3 + tone.brightness * 0.4, 0, 1).toFixed(3)),
+      angle: Number(Math.atan2(centerY - height / 2, centerX - width / 2).toFixed(4)),
+      radius: Number((Math.hypot(centerX - width / 2, centerY - height / 2) / minSide).toFixed(4)),
+      patch: false,
+      feather: { left: 0, right: 0, top: 0, bottom: 0 },
+      zoom: 1,
+      innerRotation: 0,
+      focusX: 50,
+      focusY: 50,
+      hueShift: 0,
+    });
+  });
 }
 
 export function layoutPieces(items, options = {}) {
@@ -72,107 +217,159 @@ export function layoutPieces(items, options = {}) {
   const seed = options.seed ?? profile?.seedBase ?? 'pozo-layout';
   const mobile = width < 720;
   const minSide = Math.min(width, height);
+
   const turbulence = clamp(profile?.turbulence ?? 0.35, 0, 1);
   const density = clamp(profile?.density ?? 0.5, 0, 1);
   const expansion = clamp(profile?.expansion ?? 0.5, 0, 1);
 
-  const boxes = items.map((item, index) => {
-    const piece = item.piece;
-    const features = piece?.features ?? {};
-    const rng = makeRng(`pozo-layout-${seed}-${piece?.id ?? index}-${index}`);
+  const rng = makeRng(`pozo-patch-${seed}`);
+  const visuals = [];
+  const audios = [];
 
-    const brightness = clamp(features.brightness ?? 0.45, 0, 1);
-    const saturation = clamp(features.saturation ?? 0.5, 0, 1);
-    const hue = ((features.mean?.h ?? 200) + 360) % 360;
-    const depth = clamp(0.28 + brightness * 0.50 + saturation * 0.22, 0, 1);
-
-    // El tono propio de la pieza y el tono del perfil giran el campo.
-    const angle = (hue / 360) * TAU
-      + ((profile?.hue ?? 200) / 360) * 0.9
-      + range(rng, -0.16, 0.16);
-
-    // El alcance trabaja en proporción al ancho y al alto, no al lado menor:
-    // así el campo ocupa también las esquinas en pantallas apaisadas.
-    const reach = (0.82 + expansion * 0.36 + rng() * 0.16) * (mobile ? 0.9 : 1);
-    const spreadX = width * (0.27 + brightness * 0.27) * reach;
-    const spreadY = height * (0.23 + brightness * 0.25) * reach;
-    const jitterX = turbulence * width * 0.035;
-    const jitterY = turbulence * height * 0.045;
-
-    const centerX = width * 0.5 + Math.cos(angle) * spreadX
-      + range(rng, -jitterX, jitterX);
-    const centerY = height * 0.5 + Math.sin(angle) * spreadY
-      + range(rng, -jitterY, jitterY);
-
-    const aspect = clamp((piece?.width || 1) / (piece?.height || 1), 0.55, 1.7);
-    let pieceWidth = minSide
-      * (0.175 + depth * 0.155)
-      * (1 - density * 0.13)
-      * (mobile ? 1.10 : 1)
-      * (0.9 + rng() * 0.2);
-
-    let pieceHeight = pieceWidth / aspect;
-
-    const scale = Math.min(
-      1,
-      (width * 0.46) / pieceWidth,
-      (height * 0.64) / pieceHeight,
-    );
-    pieceWidth *= scale;
-    pieceHeight *= scale;
-
-    let left = centerX - pieceWidth / 2;
-    let top = centerY - pieceHeight / 2;
-    const bleed = minSide * 0.05;
-    left = clamp(left, -bleed, width - pieceWidth + bleed);
-    top = clamp(top, -bleed, height - pieceHeight + bleed);
-
-    return {
-      item,
-      piece,
-      left,
-      top,
-      width: pieceWidth,
-      height: pieceHeight,
-      centerX,
-      centerY,
-      angle,
-      radius: (spreadX + spreadY) / (2 * minSide),
-      z: Math.round(10 + depth * 58 + turbulence * 16 + rng() * 9),
-      rotation: Number((range(rng, -8.5, 8.5) + Math.sin(angle) * 1.6).toFixed(2)),
-      clipIndex: Math.floor(rng() * 6),
-      blendIndex: Math.floor(rng() * 6),
-      driftX: range(rng, -5, 5) * (0.5 + turbulence * 1.6),
-      driftY: range(rng, -7, 7) * (0.5 + turbulence * 1.6),
-      depth,
-      brightness,
-      saturation,
-      hue,
-      aspect,
-    };
+  (items ?? []).forEach((item, index) => {
+    if (!item?.piece) return;
+    if (item.piece.kind === 'audio') {
+      audios.push({ item, index });
+    } else {
+      visuals.push({ item, index });
+    }
   });
 
-  relax(boxes, width, height);
+  const cells = splitCells(visuals.length, width, height, rng, { mobile });
+  const assignment = assignCells(cells, visuals, rng);
 
-  return boxes.map((box) => ({
-    piece: box.piece,
-    group: box.item.group,
-    distance: box.item.distance,
-    x: Number((box.left / width).toFixed(5)),
-    y: Number((box.top / height).toFixed(5)),
-    w: Number((box.width / width).toFixed(5)),
-    h: Number((box.height / height).toFixed(5)),
-    rotation: box.rotation,
-    z: box.z,
-    clipIndex: box.clipIndex,
-    blendIndex: box.blendIndex,
-    driftX: Number(box.driftX.toFixed(2)),
-    driftY: Number(box.driftY.toFixed(2)),
-    hue: Number(box.hue.toFixed(1)),
-    brightness: Number(box.brightness.toFixed(3)),
-    saturation: Number(box.saturation.toFixed(3)),
-    depth: Number(box.depth.toFixed(3)),
-    angle: Number(box.angle.toFixed(4)),
-    radius: Number(box.radius.toFixed(4)),
-  }));
+  // Las celdas más grandes quedan detrás; las chicas se leen arriba.
+  const areaOrder = cells
+    .map((cell, index) => ({ index, area: cell.w * cell.h }))
+    .sort((a, b) => b.area - a.area);
+  const areaRank = new Map(areaOrder.map((entry, rank) => [entry.index, rank]));
+
+  // Los parches se funden por máscara, no por mezcla de color: un modo como
+  // `soft-light` sobre el fondo negro convertía el parche entero en una mancha
+  // oscura. Todos usan `normal` y el clima se lee en el tinte y el filtro.
+  const blends = ['normal'];
+  const placements = [];
+
+  // Menos celdas necesitan más solape: cada parche se agranda hasta cubrir
+  // las juntas vecinas y no dejar sectores negros entre recortes.
+  const growBase = 1.58 + density * 0.16 + expansion * 0.06;
+  const jitter = 0.06 + turbulence * 0.07;
+  const rotationRange = 9.5 + turbulence * 4;
+  const minPatch = minSide * (mobile ? 0.38 : 0.30);
+
+  cells.forEach((cell, cellIndex) => {
+    const visual = visuals[assignment[cellIndex]];
+    if (!visual) return;
+
+    const item = visual.item;
+    const piece = item.piece;
+    const tone = toneOf(piece);
+    const pieceRng = makeRng(`pozo-patch-piece-${seed}-${piece?.id ?? visual.index}-${visual.index}`);
+
+    const edges = {
+      left: cell.x <= 0.5,
+      right: cell.x + cell.w >= width - 0.5,
+      top: cell.y <= 0.5,
+      bottom: cell.y + cell.h >= height - 0.5,
+    };
+
+    const growX = range(pieceRng, growBase + 0.02, growBase + 0.34);
+    const growY = range(pieceRng, growBase + 0.02, growBase + 0.34);
+    let patchWidth = Math.max(cell.w * growX, minPatch);
+    let patchHeight = Math.max(cell.h * growY, minPatch);
+
+    patchWidth = Math.min(patchWidth, width * 1.16);
+    patchHeight = Math.min(patchHeight, height * 1.16);
+
+    let centerX = cell.x + cell.w / 2 + range(pieceRng, -jitter, jitter) * cell.w;
+    let centerY = cell.y + cell.h / 2 + range(pieceRng, -jitter, jitter) * cell.h;
+
+    // Las piezas del borde se corren un poco hacia afuera para que el campo
+    // llegue hasta el marco sin dejar una franja vacía.
+    const bias = mobile ? 0.075 : 0.055;
+    if (edges.left) centerX -= cell.w * bias;
+    if (edges.right) centerX += cell.w * bias;
+    if (edges.top) centerY -= cell.h * bias;
+    if (edges.bottom) centerY += cell.h * bias;
+
+    // Cuatro desvanecidos independientes: el parche nunca es simétrico.
+    // Son más cortos que antes para que el centro de cada fragmento sea más
+    // opaco y las costuras no se abran en negro.
+    const featherMin = mobile ? 0.17 : 0.13;
+    const featherMax = mobile ? 0.30 : 0.26;
+    let left = range(pieceRng, featherMin, featherMax);
+    let right = range(pieceRng, featherMin, featherMax);
+    let top = range(pieceRng, featherMin, featherMax);
+    let bottom = range(pieceRng, featherMin, featherMax);
+
+    if (left + right > 0.62) {
+      const scale = 0.62 / (left + right);
+      left *= scale;
+      right *= scale;
+    }
+
+    if (top + bottom > 0.62) {
+      const scale = 0.62 / (top + bottom);
+      top *= scale;
+      bottom *= scale;
+    }
+
+    // Del lado del marco, el desvanecido se acorta para no abrir un hueco.
+    if (edges.left) left *= 0.5;
+    if (edges.right) right *= 0.5;
+    if (edges.top) top *= 0.5;
+    if (edges.bottom) bottom *= 0.5;
+
+    const zoom = range(pieceRng, mobile ? 1.28 : 1.34, mobile ? 1.82 : 1.98);
+    const innerRotation = range(pieceRng, -11, 11);
+    const focusX = range(pieceRng, 16, 84);
+    const focusY = range(pieceRng, 16, 84);
+    const hueShift = range(pieceRng, -24, 24);
+
+    placements.push({
+      piece,
+      group: item.group,
+      distance: item.distance,
+      x: Number(((centerX - patchWidth / 2) / width).toFixed(5)),
+      y: Number(((centerY - patchHeight / 2) / height).toFixed(5)),
+      w: Number((patchWidth / width).toFixed(5)),
+      h: Number((patchHeight / height).toFixed(5)),
+      rotation: Number(range(pieceRng, -rotationRange, rotationRange).toFixed(2)),
+      z: 12 + (areaRank.get(cellIndex) ?? cellIndex) * 4 + Math.round(pieceRng() * 5),
+      clipIndex: Math.floor(pieceRng() * 6),
+      blend: blends[cellIndex % blends.length],
+      driftX: 0,
+      driftY: 0,
+      hue: Number(tone.hue.toFixed(1)),
+      brightness: Number(tone.brightness.toFixed(3)),
+      saturation: Number(tone.saturation.toFixed(3)),
+      depth: Number(clamp(0.24 + tone.brightness * 0.52 + tone.saturation * 0.2, 0, 1).toFixed(3)),
+      angle: Number(Math.atan2(centerY - height / 2, centerX - width / 2).toFixed(4)),
+      radius: Number((Math.hypot(centerX - width / 2, centerY - height / 2) / minSide).toFixed(4)),
+      patch: true,
+      feather: {
+        left: Number(left.toFixed(4)),
+        right: Number(right.toFixed(4)),
+        top: Number(top.toFixed(4)),
+        bottom: Number(bottom.toFixed(4)),
+      },
+      zoom: Number(zoom.toFixed(2)),
+      innerRotation: Number(innerRotation.toFixed(2)),
+      focusX: Number(focusX.toFixed(1)),
+      focusY: Number(focusY.toFixed(1)),
+      hueShift: Number(hueShift.toFixed(1)),
+    });
+  });
+
+  placeAudio(audios, cells, {
+    width,
+    height,
+    mobile,
+    minSide,
+    profile,
+    rng,
+    placements,
+  });
+
+  return placements;
 }

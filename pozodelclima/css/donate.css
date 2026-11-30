@@ -1,0 +1,527 @@
+/* Donación y contacto.
+   Panel oscuro, línea fina y un acento verde musgo. Nada de formularios
+   brillantes ni tarjetas. */
+
+/* Botón discreto: aparece recién cuando la obra ya entró. */
+.donate-trigger {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + clamp(0.8rem, 2vw, 1.6rem));
+  right: calc(env(safe-area-inset-right, 0px) + clamp(0.8rem, 2vw, 1.6rem));
+  z-index: 24;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: rgba(4, 5, 3, 0.72);
+  color: var(--muted);
+  font: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.donate-trigger:hover,
+.donate-trigger:focus-visible {
+  border-color: var(--acid);
+  color: var(--acid);
+}
+
+/* Overlay */
+
+.donate {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 1.25rem)
+    calc(env(safe-area-inset-right, 0px) + 1.25rem)
+    calc(env(safe-area-inset-bottom, 0px) + 1.25rem)
+    calc(env(safe-area-inset-left, 0px) + 1.25rem);
+  background: rgba(3, 3, 3, 0.78);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  animation: overlay-in 0.35s var(--ease);
+}
+
+.donate__panel {
+  position: relative;
+  width: min(100%, 46rem);
+  max-height: min(90vh, 48rem);
+  overflow: auto;
+  padding: clamp(1.5rem, 4vw, 2.8rem);
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(155deg, rgba(138, 154, 91, 0.05), transparent 44%),
+    #0a0b08;
+  box-shadow: 0 30px 120px rgba(0, 0, 0, 0.8);
+}
+
+.donate__panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.3;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 4px,
+    rgba(0, 0, 0, 0.3) 4px,
+    rgba(0, 0, 0, 0.3) 5px
+  );
+}
+
+.donate__close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.9rem;
+  z-index: 2;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink-dim);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.donate__close:hover {
+  color: var(--acid);
+}
+
+.donate__kicker {
+  position: relative;
+  margin-bottom: 1rem;
+  color: var(--acid);
+  font-size: 0.66rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+}
+
+.donate__title {
+  position: relative;
+  margin-bottom: 0.9rem;
+  font-size: clamp(1.7rem, 5vw, 2.8rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.donate__intro {
+  position: relative;
+  max-width: 58ch;
+  color: var(--ink-dim);
+  font-size: 0.86rem;
+  line-height: 1.7;
+}
+
+/* Aviso de donación */
+
+.donate__notice {
+  position: relative;
+  margin-top: 1.6rem;
+  padding: 1.1rem 1.15rem 1rem;
+  border: 1px solid rgba(138, 154, 91, 0.2);
+  background: rgba(138, 154, 91, 0.025);
+}
+
+.donate__notice-text {
+  margin: 0 0 0.7rem;
+  color: var(--ink-dim);
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+
+.donate__notice-text:last-of-type {
+  margin-bottom: 0;
+}
+
+.donate__notice-meta {
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.6;
+}
+
+/* Formulario */
+
+.donate__form {
+  position: relative;
+  margin-top: 1.4rem;
+}
+
+.donate__check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  color: var(--ink);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.donate__check input {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0.1rem 0 0;
+  flex: 0 0 auto;
+  accent-color: var(--acid);
+  cursor: pointer;
+}
+
+.donate__check input:disabled {
+  cursor: wait;
+}
+
+.donate__pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.1rem;
+}
+
+/* El input real sigue en el DOM y conserva el foco; la etiqueta hace de botón. */
+.donate__file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.donate__file:focus-visible + .donate__file-label {
+  outline: 2px solid var(--acid);
+  outline-offset: 4px;
+}
+
+.donate__file-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.9rem;
+  padding: 0.72rem 1.35rem;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 0.78rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.25s ease, background 0.25s ease;
+}
+
+.donate__file-label:hover {
+  border-color: var(--ink);
+  background: rgba(222, 217, 204, 0.06);
+}
+
+.donate__file-label--off {
+  opacity: 0.45;
+  pointer-events: none;
+  cursor: wait;
+}
+
+.donate__file-summary {
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.5;
+}
+
+.donate__submit {
+  width: 100%;
+  margin-top: 1.2rem;
+}
+
+.donate__submit:disabled {
+  cursor: not-allowed;
+}
+
+.donate__quota {
+  margin-top: 0.85rem;
+  color: var(--muted);
+  font-size: 0.68rem;
+  letter-spacing: 0.03em;
+}
+
+.donate__quota[data-tone="warn"] {
+  color: var(--rust);
+}
+
+.donate__status {
+  position: relative;
+  min-height: 1.4em;
+  margin-top: 1.1rem;
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+.donate__status[data-tone="ok"] {
+  color: var(--acid);
+}
+
+.donate__status[data-tone="warn"] {
+  color: #ffd166;
+}
+
+.donate__status[data-tone="error"] {
+  color: var(--rust);
+}
+
+/* Comprobante */
+
+.donate__receipt {
+  position: relative;
+  margin-top: 1.5rem;
+  padding-top: 1.3rem;
+  border-top: 1px solid var(--line);
+}
+
+.donate__receipt-title {
+  color: var(--acid);
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.donate__receipt-text {
+  max-width: 52ch;
+  margin-top: 0.6rem;
+  color: var(--ink-dim);
+  font-size: 0.8rem;
+  line-height: 1.65;
+}
+
+.donate__id {
+  display: block;
+  margin-top: 0.9rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--line);
+  background: #060705;
+  color: var(--cyan);
+  font: inherit;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.donate__receipt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 1rem;
+}
+
+.donate__foot {
+  position: relative;
+  margin-top: 1.4rem;
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.6;
+}
+
+.donate__foot a {
+  color: var(--cyan);
+  text-underline-offset: 0.2em;
+}
+
+.donate__foot a:hover {
+  color: var(--acid);
+}
+
+/* Página de contacto */
+
+body.contact-page {
+  height: auto;
+  min-height: 100%;
+  overflow: auto;
+}
+
+.contact {
+  display: flex;
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(1.25rem, 5vw, 4rem);
+}
+
+.contact__panel {
+  position: relative;
+  width: min(100%, 38rem);
+  padding: clamp(1.5rem, 4vw, 2.8rem);
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(160deg, rgba(108, 243, 224, 0.04), transparent 44%),
+    #0a0b08;
+  box-shadow: 0 30px 120px rgba(0, 0, 0, 0.8);
+}
+
+.contact__panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.3;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 4px,
+    rgba(0, 0, 0, 0.3) 4px,
+    rgba(0, 0, 0, 0.3) 5px
+  );
+}
+
+.contact__kicker {
+  position: relative;
+  margin-bottom: 1rem;
+  color: var(--cyan);
+  font-size: 0.66rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+}
+
+.contact__title {
+  position: relative;
+  margin-bottom: 0.9rem;
+  font-size: clamp(1.7rem, 5vw, 2.6rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.contact__intro {
+  position: relative;
+  max-width: 54ch;
+  color: var(--ink-dim);
+  font-size: 0.84rem;
+  line-height: 1.7;
+}
+
+.contact__form {
+  position: relative;
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.6rem;
+}
+
+.contact__field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.contact__label {
+  color: var(--muted);
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.contact__input,
+.contact__select,
+.contact__textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: #060705;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.contact__input,
+.contact__select {
+  min-height: 2.9rem;
+}
+
+.contact__textarea {
+  min-height: 8.5rem;
+  resize: vertical;
+}
+
+.contact__input:focus-visible,
+.contact__select:focus-visible,
+.contact__textarea:focus-visible {
+  border-color: var(--cyan);
+}
+
+.contact__hint {
+  color: var(--muted);
+  font-size: 0.66rem;
+  line-height: 1.5;
+}
+
+.contact__honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.contact__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.4rem;
+}
+
+.contact__status {
+  min-height: 1.4em;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.55;
+}
+
+.contact__status[data-tone="ok"] {
+  color: var(--acid);
+}
+
+.contact__status[data-tone="error"] {
+  color: var(--rust);
+}
+
+.contact__back {
+  margin-top: 1.5rem;
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+.contact__back a {
+  color: var(--cyan);
+  text-underline-offset: 0.2em;
+}
+
+.contact__back a:hover {
+  color: var(--acid);
+}
+
+@media (max-width: 640px) {
+  .donate__panel {
+    max-height: 92vh;
+    padding: 1.25rem;
+  }
+
+  .donate__notice-text {
+    font-size: 0.74rem;
+  }
+
+  .donate__receipt-actions .button,
+  .contact__actions .button {
+    flex: 1 1 12rem;
+  }
+}

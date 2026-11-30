@@ -63,6 +63,7 @@ export function requestLocation() {
       overlay.setAttribute('aria-hidden', 'true');
       query.value = '';
       clearResults();
+      document.removeEventListener('keydown', onDocumentKey);
       resolve(location);
     }
 
@@ -193,10 +194,19 @@ export function requestLocation() {
     });
 
     // El peor caso de una búsqueda vacía es volver al pozo por defecto.
-    document.addEventListener('keydown', (event) => {
+    // El primer Esc limpia la búsqueda; el segundo entra con la ciudad por defecto.
+    function onDocumentKey(event) {
       if (done || overlay.hidden) return;
 
       if (event.key === 'Escape') {
+        if (!searchWrap.hidden && (query.value.length > 0 || results.children.length > 0)) {
+          event.preventDefault();
+          query.value = '';
+          clearResults();
+          query.focus();
+          return;
+        }
+
         useDefault();
         return;
       }
@@ -219,7 +229,9 @@ export function requestLocation() {
         event.preventDefault();
         first.focus();
       }
-    });
+    }
+
+    document.addEventListener('keydown', onDocumentKey);
 
     overlay.hidden = false;
     overlay.setAttribute('aria-hidden', 'false');

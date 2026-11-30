@@ -4,43 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#070706">
+  <meta name="color-scheme" content="dark">
   <meta name="description" content="POZO DEL CLIMA. Obra colectiva de net art: una compostera de archivos que el clima elige sin mostrarse.">
   <title>POZO DEL CLIMA</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070706'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%238a9a5b' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/ui.css">
   <link rel="stylesheet" href="css/collage.css">
+  <link rel="stylesheet" href="css/climate.css">
+  <link rel="stylesheet" href="css/donate.css">
 </head>
 <body>
-  <main id="stage" class="stage" tabindex="-1" aria-label="Campo de fragmentos de archivo" aria-hidden="true"></main>
-
-  <section id="entry" class="entry" aria-labelledby="entry-title">
-    <div class="entry__inner">
-      <p class="entry__kicker">obra colectiva / cc0</p>
-      <h1 id="entry-title" class="title">
-        <span class="title__text">POZO DEL CLIMA</span>
-        <span class="title__slice title__slice--a" aria-hidden="true">POZO DEL CLIMA</span>
-        <span class="title__slice title__slice--b" aria-hidden="true">POZO DEL CLIMA</span>
-      </h1>
-      <p class="entry__tagline">Una compostera de archivos. El clima elige qué materia aparece, pero nunca se muestra.</p>
-      <div class="entry__actions">
-        <button id="enter" class="button button--primary" type="button">entrar</button>
-        <button class="button" type="button" data-about-open>acerca de</button>
-      </div>
-      <p id="entry-status" class="entry__status" role="status" aria-live="polite"></p>
-    </div>
-    <p class="entry__foot">sin autoría · donaciones anónimas · obra en dominio público</p>
-  </section>
+  <h1 class="sr-only">POZO DEL CLIMA</h1>
+  <main id="stage" class="stage" tabindex="-1" aria-label="Campo de fragmentos de archivo"></main>
+  <p id="boot-status" class="boot-status" role="status" aria-live="polite">el pozo se está llenando…</p>
 
   <section id="location" class="location" role="dialog" aria-modal="true" aria-labelledby="location-title" aria-hidden="true" hidden>
     <div class="location__panel">
       <p class="location__kicker">ubicación</p>
       <h2 id="location-title" class="location__title">¿de dónde mirás?</h2>
-      <p class="location__intro">La usamos una sola vez para elegir la materia. Tu ubicación no se guarda ni se muestra.</p>
+      <p class="location__intro">El clima de tu lugar va a fermentar la materia. Se usa una sola vez y no se guarda.</p>
 
       <div class="location__actions">
         <button id="location-share" class="button button--primary" type="button">usar mi ubicación</button>
         <button id="location-city" class="button" type="button" aria-expanded="false" aria-controls="location-search-wrap">elegir ciudad</button>
-        <button id="location-skip" class="button" type="button">seguir sin ubicación (Buenos Aires)</button>
+        <button id="location-skip" class="button" type="button">seguir sin ubicación</button>
       </div>
 
       <div id="location-search-wrap" class="location__search" hidden>
@@ -56,23 +44,11 @@
     </div>
   </section>
 
-  <section id="about" class="about" role="dialog" aria-modal="true" aria-labelledby="about-title" aria-hidden="true" hidden>
-    <div class="about__panel">
-      <button class="about__close" type="button" data-about-close aria-label="cerrar acerca de">×</button>
-      <p class="about__kicker">acerca de</p>
-      <h2 id="about-title" class="about__title">POZO DEL CLIMA</h2>
-      <div class="about__body">
-        <p>POZO DEL CLIMA es una obra colectiva. Hacemos un pozo de materia de archivo: imágenes y sonidos que se mezclan, se pudren y vuelven a formarse en cada visita.</p>
-        <p>El clima de quien entra no se muestra. Lo dejamos ser un curador invisible: elige qué fragmentos aparecen y con qué temperatura fermentan. No hay cielo, ni lluvia, ni pronóstico: solo su efecto sobre la materia.</p>
-        <p>Las piezas que se donan son anónimas y públicas: quedan bajo CC0. No firmamos, no acreditamos, no titulamos. La obra también es CC0.</p>
-      </div>
-    </div>
-  </section>
-
   <noscript>
     <p class="noscript">Esta obra necesita JavaScript para fermentar.</p>
   </noscript>
 
+  <script src="js/file-guard.js"></script>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>
